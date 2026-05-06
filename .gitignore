@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual env
+.venv/
+
+# Runtime data
+alerts/
+
+# Optional legacy data
+embeddings/

@@ -1,0 +1,11 @@
+{
+  "persons": [
+    {
+      "full_name": "John Doe",
+      "unique_id": "EMP001",
+      "category_name": "Staff",
+      "embedding_path": "database/categories/category_001/person_001/embedding.npy",
+      "image_path": "database/categories/category_001/person_001/profile.jpg"
+    }
+  ]
+}

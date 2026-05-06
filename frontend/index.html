@@ -1,0 +1,429 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>FaceGuard - Real-Time Face Recognition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin=""/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --bg:#070a12;
+    --panel:rgba(18,22,36,.92);
+    --panel2:rgba(22,27,43,.95);
+    --border:rgba(255,255,255,.12);
+    --accent:#34e0b0;
+    --accent2:#4aa3ff;
+    --danger:#ff5e7a;
+    --text:#f2f6ff;
+    --muted:#9baccc;
+    --ok:#58e0a5;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%;font-family:'Inter',system-ui,sans-serif;background:radial-gradient(circle at 10% 0%,rgba(52,224,176,.1),transparent 35%),radial-gradient(circle at 90% 0%,rgba(74,163,255,.1),transparent 30%),var(--bg);color:var(--text)}
+
+  .shell{max-width:1500px;margin:0 auto;padding:22px;display:grid;gap:18px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:22px}
+
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-icon{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#051015;font-weight:900}
+  .brand-text h1{font-size:1.7rem;font-weight:800}
+  .brand-text span{font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+
+  .topnav{display:flex;gap:10px}
+  .tab-btn{border:none;cursor:pointer;padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.06);color:#dce5fb;font-weight:700;transition:.2s}
+  .tab-btn:hover{background:rgba(255,255,255,.12);transform:translateY(-1px)}
+  .tab-btn.active{background:linear-gradient(135deg,rgba(52,224,176,.25),rgba(74,163,255,.2));color:#64f2c8;box-shadow:0 0 0 1px rgba(52,224,176,.35) inset}
+
+  .status-pill{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.04)}
+  .status-dot{width:10px;height:10px;border-radius:50%;background:#7688ab}
+  .status-dot.live{background:var(--ok);box-shadow:0 0 12px var(--ok)}
+
+  .section{display:none}
+  .section.active{display:block}
+  .panel{padding:20px}
+  .title{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
+  .title h2{font-size:1.35rem}
+  .title p{color:var(--muted);margin-top:6px;line-height:1.5}
+
+  .button-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .btn{height:44px;padding:0 18px;border:none;border-radius:12px;cursor:pointer;font-weight:700;transition:.2s}
+  .btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#061217}
+  .btn-danger{background:rgba(255,94,122,.24);color:#ffd8e0;border:1px solid rgba(255,94,122,.35)}
+
+  .summary-grid{display:grid;grid-template-columns:repeat(3,minmax(180px,1fr));gap:12px;margin-bottom:14px}
+  .summary{background:var(--panel2);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 14px}
+  .summary .label{color:var(--muted);font-size:.82rem}
+  .summary .value{margin-top:6px;font-size:1.1rem;font-weight:800}
+
+  .feed-layout{display:grid;grid-template-columns:1.6fr .85fr;gap:14px}
+  .feed-card{background:var(--panel2);border:1px solid rgba(255,255,255,.13);border-radius:16px;padding:12px}
+  .video-wrap{position:relative;border-radius:14px;overflow:hidden;background:#080d19;border:1px solid rgba(74,163,255,.35);box-shadow:0 0 0 1px rgba(52,224,176,.18),0 0 24px rgba(74,163,255,.13) inset;min-height:380px;max-height:460px}
+  .video-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+  .video-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#c9d6f4;text-align:center;padding:20px}
+  .video-overlay .big{font-size:1.1rem;font-weight:700}
+  .video-overlay .small{font-size:.95rem;color:var(--muted)}
+
+  .status-panel{background:var(--panel2);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px;display:grid;gap:10px;align-content:start}
+  .status-head{font-weight:800;margin-bottom:2px}
+  .status-item{display:flex;justify-content:space-between;gap:10px;padding:10px;border-radius:12px;background:rgba(255,255,255,.05);font-size:.94rem}
+  .status-item .k{color:var(--muted)}
+  .status-item .v{font-weight:700}
+
+  .bottom-grid{display:grid;grid-template-columns:repeat(3,minmax(220px,1fr));gap:12px;margin-top:14px}
+  .list-card{background:var(--panel2);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px}
+  .list-title{font-weight:800;margin-bottom:8px}
+  .list{display:grid;gap:8px;max-height:220px;overflow:auto}
+  .alert-list{display:grid;gap:10px;max-height:500px;overflow:auto}
+  .list-item{padding:10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:.9rem}
+  .muted{color:var(--muted)}
+  
+  .alert-item{display:grid;grid-template-columns:120px 1fr;gap:12px;padding:10px;border-radius:10px;background:rgba(255,255,255,.05);align-items:start}
+  .alert-img{width:120px;height:120px;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);object-fit:cover}
+  .alert-details{display:flex;flex-direction:column;gap:6px}
+  .alert-details strong{color:var(--danger)}
+
+  .chip-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.08);font-size:.84rem}
+  .chip.ok{color:var(--ok)}
+  .chip.bad{color:var(--danger)}
+
+  .grid{display:grid;gap:12px}
+
+  .toast-wrap{position:fixed;top:16px;right:16px;display:grid;gap:8px;z-index:1000}
+  .toast{padding:10px 12px;border-radius:12px;background:rgba(12,16,28,.96);border:1px solid rgba(74,163,255,.45)}
+  .toast.bad{border-color:rgba(255,94,122,.45)}
+
+  @media(max-width:1200px){
+    .summary-grid{grid-template-columns:repeat(2,minmax(160px,1fr))}
+    .feed-layout{grid-template-columns:1fr}
+    .bottom-grid{grid-template-columns:1fr}
+  }
+  @media(max-width:860px){
+    .shell{padding:14px}
+    header{flex-direction:column;align-items:flex-start}
+    .topnav{width:100%}
+    .tab-btn{flex:1}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="card">
+    <div class="brand">
+      <div class="brand-icon">FG</div>
+      <div class="brand-text"><h1>FaceGuard</h1><span>Face Recognition Dashboard</span></div>
+    </div>
+    <div class="topnav">
+      <button class="tab-btn active" onclick="showSection('dashboard', this)">Dashboard</button>
+      <button class="tab-btn" onclick="showSection('users', this)">Persons</button>
+      <button class="tab-btn" onclick="showSection('alerts', this)">Alerts</button>
+    </div>
+    <div class="status-pill">
+      <span class="status-dot" id="liveDot"></span>
+      <span id="statusText">Live Camera OFF | Recognition Inactive</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card panel section active" id="dashboard">
+      <div class="title">
+        <div>
+          <h2>Live Feed</h2>
+          <p>Real-time authorized vs unknown recognition from local embeddings.</p>
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button class="btn btn-primary" id="btnStartStop" onclick="toggleStream()">Start Camera</button>
+        <button class="btn btn-danger" onclick="stopStream()">Stop Camera</button>
+        <button class="btn" id="btnSound" onclick="toggleSound()" style="background:linear-gradient(135deg,rgba(52,224,176,.24),rgba(74,163,255,.2));color:#64f2c8;border:1px solid rgba(52,224,176,.35)">🔔 Sound Alerts ON</button>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary"><div class="label">Authorized Persons Count</div><div class="value" id="sumKnown">0</div></div>
+        <div class="summary"><div class="label">Unknown Alerts Count</div><div class="value" id="sumUnknown">0</div></div>
+        <div class="summary"><div class="label">Camera Status</div><div class="value" id="sumCam">OFF</div></div>
+      </div>
+
+      <div class="feed-layout">
+        <div class="feed-card">
+          <div class="video-wrap">
+            <img id="feedImg" src="" alt="Live camera feed" style="display:none"/>
+            <div class="video-overlay" id="feedOverlay">
+              <div class="big">Camera Feed Will Appear Here</div>
+              <div class="small">Start Camera to Begin Recognition</div>
+            </div>
+          </div>
+          <div class="chip-row" id="detectionChips"></div>
+        </div>
+
+        <aside class="status-panel">
+          <div class="status-head">System Status</div>
+          <div class="status-item"><span class="k">Camera Status</span><span class="v" id="spCamera">OFF</span></div>
+          <div class="status-item"><span class="k">Recognition Status</span><span class="v" id="spRecognition">Inactive</span></div>
+          <div class="status-item"><span class="k">Total Faces Detected</span><span class="v" id="spTotal">0</span></div>
+          <div class="status-item"><span class="k">Authorized Persons Count</span><span class="v" id="spKnown">0</span></div>
+          <div class="status-item"><span class="k">Unknown Persons Count</span><span class="v" id="spUnknown">0</span></div>
+        </aside>
+      </div>
+
+      <div class="bottom-grid">
+        <div class="list-card">
+          <div class="list-title">Recent Recognitions</div>
+          <div id="recentRecognitions" class="list"><div class="list-item muted">No recognitions yet.</div></div>
+        </div>
+        <div class="list-card">
+          <div class="list-title">Recent Unknown Alerts</div>
+          <div id="recentUnknowns" class="list"><div class="list-item muted">No unknown alerts yet.</div></div>
+        </div>
+        <div class="list-card">
+          <div class="list-title">System Activity Logs</div>
+          <div id="activityLogs" class="list"><div class="list-item muted">System ready.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card panel section" id="users">
+      <div class="title"><div><h2>Persons</h2><p>Authorized persons loaded from local storage.</p></div></div>
+      <div class="grid" id="usersList"><div class="list-item muted">No persons loaded.</div></div>
+    </section>
+
+    <section class="card panel section" id="alerts">
+      <div class="title"><div><h2>Alerts</h2><p>Unknown person detections with captured face images.</p></div></div>
+      <div class="alert-list" id="alertList"><div class="list-item muted">No alerts yet.</div></div>
+    </section>
+  </main>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+const API = '';
+let streaming = false;
+let pollTimer = null;
+let lastPopupTime = '';
+let recentRecognitions = [];
+let recentUnknowns = [];
+let activityLogs = ['System ready.'];
+let soundEnabled = true;
+let lastCameraError = '';
+
+document.getElementById('feedImg').addEventListener('load', () => {
+  if(streaming){
+    document.getElementById('feedOverlay').style.display = 'none';
+  }
+});
+
+// Create audio context for sound alerts
+function playAlertSound() {
+  if (!soundEnabled) return;
+  try {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioContext.currentTime;
+    
+    // Create oscillator for beep sound
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    
+    osc.connect(gain);
+    gain.connect(audioContext.destination);
+    
+    // Alert pattern: 3 beeps
+    gain.gain.setValueAtTime(0.3, now);
+    osc.frequency.setValueAtTime(800, now);
+    osc.start(now);
+    osc.stop(now + 0.15);
+    
+    gain.gain.setValueAtTime(0.3, now + 0.25);
+    osc.frequency.setValueAtTime(800, now + 0.25);
+    osc.start(now + 0.25);
+    osc.stop(now + 0.4);
+    
+    gain.gain.setValueAtTime(0.3, now + 0.5);
+    osc.frequency.setValueAtTime(800, now + 0.5);
+    osc.start(now + 0.5);
+    osc.stop(now + 0.65);
+  } catch (e) {
+    console.warn('Audio alert failed:', e);
+  }
+}
+
+function showSection(sectionId, btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b===btn));
+  document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active', s.id===sectionId));
+}
+
+function addLog(msg){
+  activityLogs.unshift(`${new Date().toLocaleTimeString()} - ${msg}`);
+  activityLogs = activityLogs.slice(0, 20);
+  renderActivityLogs();
+}
+
+function renderActivityLogs(){
+  const root = document.getElementById('activityLogs');
+  root.innerHTML = activityLogs.map(x=>`<div class="list-item">${x}</div>`).join('');
+}
+
+function toast(msg, isBad=false){
+  const host = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className = `toast ${isBad ? 'bad' : ''}`;
+  t.textContent = msg;
+  host.appendChild(t);
+  setTimeout(()=>t.remove(), 2400);
+}
+
+function toggleStream(){ if(streaming) stopStream(); else startStream(); }
+function toggleSound(){
+  soundEnabled = !soundEnabled;
+  const btn = document.getElementById('btnSound');
+  btn.textContent = soundEnabled ? '🔔 Sound Alerts ON' : '🔕 Sound Alerts OFF';
+  btn.style.opacity = soundEnabled ? '1' : '0.5';
+  addLog(`Sound alerts ${soundEnabled ? 'enabled' : 'disabled'}`);
+  if(soundEnabled) playAlertSound(); // Test sound
+}
+function startStream(){
+  document.getElementById('feedImg').src = `${API}/api/stream?t=${Date.now()}`;
+  document.getElementById('feedImg').style.display = 'block';
+  document.getElementById('feedOverlay').style.display = 'none';
+  document.getElementById('btnStartStop').textContent = 'Stop Camera';
+  streaming = true;
+  addLog('Camera started');
+  if(!pollTimer){ pollTimer = setInterval(pollAll, 1400); }
+  pollAll();
+}
+async function stopStream(){
+  await fetch(`${API}/api/stream/stop`, {method:'POST'}).catch(()=>{});
+  document.getElementById('feedImg').src = '';
+  document.getElementById('feedImg').style.display = 'none';
+  document.getElementById('feedOverlay').style.display = '';
+  document.getElementById('feedOverlay').innerHTML = '<div class="big">Camera Feed Will Appear Here</div><div class="small">Start Camera to Begin Recognition</div>';
+  document.getElementById('btnStartStop').textContent = 'Start Camera';
+  document.getElementById('liveDot').classList.remove('live');
+  document.getElementById('statusText').textContent = 'Live Camera OFF | Recognition Inactive';
+  document.getElementById('sumCam').textContent = 'OFF';
+  document.getElementById('spCamera').textContent = 'OFF';
+  document.getElementById('spRecognition').textContent = 'Inactive';
+  if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+  streaming = false;
+  lastCameraError = '';
+  addLog('Camera stopped');
+}
+
+function renderRecentRecognitions(){
+  const root = document.getElementById('recentRecognitions');
+  if(!recentRecognitions.length){ root.innerHTML = '<div class="list-item muted">No recognitions yet.</div>'; return; }
+  root.innerHTML = recentRecognitions.map(x=>`<div class="list-item">${x}</div>`).join('');
+}
+
+function renderRecentUnknowns(){
+  const root = document.getElementById('recentUnknowns');
+  if(!recentUnknowns.length){ root.innerHTML = '<div class="list-item muted">No unknown alerts yet.</div>'; return; }
+  root.innerHTML = recentUnknowns.map(x=>`<div class="list-item">${x}</div>`).join('');
+}
+
+async function pollStatus(){
+  const r = await fetch(`${API}/api/status`);
+  if(!r.ok){ return; }
+  const d = await r.json();
+  const cameraOpen = !!d.camera_open;
+  const recognitionActive = !!d.recognition_active;
+
+  const chips = document.getElementById('detectionChips');
+  chips.innerHTML = (d.detections || []).map(x => `<span class="chip ${(x.status||'').includes('Authorized')?'ok':'bad'}">${x.name} (${x.status}) ${Number(x.confidence||0).toFixed(2)}</span>`).join('');
+
+  const known = d.authorized_persons || 0;
+  const unknown = d.unknown_detections || 0;
+  const total = d.total_detections || 0;
+
+  document.getElementById('sumKnown').textContent = known;
+  document.getElementById('sumUnknown').textContent = unknown;
+  document.getElementById('spTotal').textContent = total;
+  document.getElementById('spKnown').textContent = known;
+  document.getElementById('spUnknown').textContent = unknown;
+  document.getElementById('sumCam').textContent = cameraOpen ? 'ON' : 'OFF';
+  document.getElementById('spCamera').textContent = cameraOpen ? 'ON' : 'OFF';
+  document.getElementById('spRecognition').textContent = recognitionActive ? 'Active' : 'Inactive';
+  document.getElementById('statusText').textContent = cameraOpen ? 'Live Camera ON | Recognition Active' : 'Live Camera OFF | Recognition Inactive';
+  document.getElementById('liveDot').classList.toggle('live', cameraOpen);
+  if(streaming && !cameraOpen){
+    const cameraSource = d.camera_index !== null && d.camera_index !== undefined
+      ? `Camera source: index ${d.camera_index}${d.camera_backend ? ` via ${d.camera_backend}` : ''}`
+      : 'Camera source not detected';
+    const errorText = d.camera_error || 'Check webcam access or try another camera source.';
+    if(lastCameraError !== errorText){
+      addLog(`Camera error: ${errorText}`);
+      lastCameraError = errorText;
+    }
+    document.getElementById('feedOverlay').style.display = '';
+    document.getElementById('feedOverlay').innerHTML = `<div class="big">Camera not available</div><div class="small">${cameraSource}</div><div class="small">${errorText}</div>`;
+  } else if(streaming) {
+    document.getElementById('feedOverlay').style.display = 'none';
+    lastCameraError = '';
+  }
+
+  (d.detections || []).forEach(x=>{
+    if((x.status||'') === 'Authorized Person'){
+      const rec = `${new Date().toLocaleTimeString()} - ${x.name} (${Number(x.confidence||0).toFixed(2)})`;
+      if(recentRecognitions[0] !== rec){
+        recentRecognitions.unshift(rec);
+        recentRecognitions = recentRecognitions.slice(0, 12);
+      }
+    }
+  });
+  renderRecentRecognitions();
+
+  if(d.unknown_popup && d.unknown_popup.time !== lastPopupTime){
+    lastPopupTime = d.unknown_popup.time;
+    const msg = `${new Date().toLocaleTimeString()} - Unknown Person (${d.unknown_popup.score})`;
+    recentUnknowns.unshift(msg);
+    recentUnknowns = recentUnknowns.slice(0, 12);
+    renderRecentUnknowns();
+    toast(`Unknown Person detected (${d.unknown_popup.score})`, true);
+    addLog('Unknown alert triggered');
+    playAlertSound();
+    pollAlerts();
+  }
+}
+
+async function pollUsers(){
+  const r = await fetch(`${API}/api/users`);
+  const d = await r.json();
+  const root = document.getElementById('usersList');
+  if(!(d.users||[]).length){ root.innerHTML = '<div class="list-item muted">No persons loaded.</div>'; return; }
+  root.innerHTML = d.users.map(u => `<div class="list-item"><strong>${u.full_name}</strong><div class="muted">${u.unique_id}</div></div>`).join('');
+}
+
+async function pollAlerts(){
+  const r = await fetch(`${API}/api/alerts?limit=10`);
+  const d = await r.json();
+  const root = document.getElementById('alertList');
+  if(!(d.alerts||[]).length){ root.innerHTML = '<div class="list-item muted">No alerts yet.</div>'; return; }
+  root.innerHTML = d.alerts.map(a => {
+    const imgSrc = a.image_path ? `${API}/api/alert/image/${a.image_path}` : '';
+    const imgHtml = imgSrc ? `<img class="alert-img" src="${imgSrc}" alt="Unknown person" onerror="this.style.display='none'"/>` : '';
+    return `<div class="alert-item">
+      ${imgHtml}
+      <div class="alert-details">
+        <strong>⚠️ Unknown Person</strong>
+        <div class="muted">${a.date} ${a.time}</div>
+        <div class="muted">Similarity: ${Number(a.similarity_score).toFixed(2)}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function pollAll(){ await pollStatus(); await pollUsers(); await pollAlerts(); }
+
+pollUsers();
+pollAlerts();
+renderRecentRecognitions();
+renderRecentUnknowns();
+renderActivityLogs();
+</script>
+</body>
+</html>
